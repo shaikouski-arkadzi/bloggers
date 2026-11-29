@@ -31,6 +31,13 @@ export interface LikesInfoViewModel {
   likesCount: number;
   dislikesCount: number;
   myStatus: TLikeStatus;
+  newestLikes?: NewestLike[];
+}
+
+export interface NewestLike {
+  addedAt: string;
+  userId: string;
+  login: string;
 }
 
 export interface LikesInfoDB {
