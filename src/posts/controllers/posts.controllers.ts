@@ -10,7 +10,7 @@ import { Post, PostInputDto, PostsQuery } from "../types";
 import { NotFoundException } from "../../common/exceptions";
 import { BlogForPostNotExistException, SavingException } from "../exceptions";
 import { PostsService } from "../application/posts.service";
-import { PostsQueryRepository } from "../repositories";
+import { PostsCommandRepository, PostsQueryRepository } from "../repositories";
 import { LikeStatus } from "../../common/constants";
 import { mapPostWithMyStatus } from "../utils";
 import { UnauthorizedException } from "../../auth/exceptions";
@@ -25,6 +25,9 @@ export class PostsController {
 
     @inject(PostsQueryRepository)
     private postsQueryRepository: PostsQueryRepository,
+
+    @inject(PostsCommandRepository)
+    private postsCommandRepository: PostsCommandRepository,
   ) {}
 
   createBlogPost = async (
@@ -143,6 +146,11 @@ export class PostsController {
           await this.postsQueryRepository.findLikeByUserAndPost(userId, id);
 
         post = mapPostWithMyStatus(post, likeStatus ?? LikeStatus.NONE);
+
+        const last3Likes =
+          await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+
+        if (!last3Likes) return res.status(201).json(post);
       }
 
       return res.status(200).json(post);
