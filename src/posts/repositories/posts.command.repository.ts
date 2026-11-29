@@ -53,4 +53,21 @@ export class PostsCommandRepository {
       postId: new Types.ObjectId(postId),
     });
   }
+
+  async findLast3PostLikeStatus(
+    postId: string,
+  ): Promise<LikePostDocument[] | null> {
+    const result = await LikePostModel.find({
+      postId: new Types.ObjectId(postId),
+      like: true,
+    })
+      .sort({ createdAt: -1 })
+      .limit(3);
+
+    if (!result) {
+      return null;
+    }
+
+    return result;
+  }
 }

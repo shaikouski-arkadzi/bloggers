@@ -10,7 +10,7 @@ import {
 } from "../../common/constants";
 import { mapPostDbToPost } from "../utils";
 import { PostModel } from "../db/post.model";
-import { LikePostModel } from "../db/likePost.model";
+import { LikePostDocument, LikePostModel } from "../db/likePost.model";
 import { booleanToLikeStatus } from "../../common/utils/booleanToLikeStatus";
 
 interface PostsQueryParams {
@@ -96,5 +96,22 @@ export class PostsQueryRepository {
     }
 
     return booleanToLikeStatus(result.like);
+  }
+
+  async findLast3PostLikeStatus(
+    postId: string,
+  ): Promise<LikePostDocument[] | null> {
+    const result = await LikePostModel.find({
+      postId: new Types.ObjectId(postId),
+      like: true,
+    })
+      .sort({ createdAt: -1 })
+      .limit(3);
+
+    if (!result) {
+      return null;
+    }
+
+    return result;
   }
 }
