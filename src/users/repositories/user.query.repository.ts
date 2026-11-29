@@ -110,4 +110,12 @@ export class UserQueryRepository {
 
     return UserModel.countDocuments(filter);
   }
+
+  async findLoginsByIds(ids: Types.ObjectId[] | string[]): Promise<string[]> {
+    const result = await UserModel.find({
+      _id: { $in: ids },
+    });
+
+    return result.map((res) => res.login);
+  }
 }
