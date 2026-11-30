@@ -162,6 +162,12 @@ export class PostsController {
 
         const last3LikesUsersLogins =
           await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+
+        const newestLikes = last3Likes.map((lastLike, ind) =>
+          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
+        );
+
+        console.log(newestLikes);
       }
 
       return res.status(200).json(post);
