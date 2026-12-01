@@ -12,7 +12,11 @@ import { BlogForPostNotExistException, SavingException } from "../exceptions";
 import { PostsService } from "../application/posts.service";
 import { PostsCommandRepository, PostsQueryRepository } from "../repositories";
 import { LikeStatus } from "../../common/constants";
-import { mapNewestLikeWithLogin, mapPostWithMyStatus } from "../utils";
+import {
+  mapNewestLikeWithLogin,
+  mapPostWithMyStatus,
+  mapPostWithNewestLike,
+} from "../utils";
 import { UnauthorizedException } from "../../auth/exceptions";
 import { UserCommandRepository } from "../../users/repositories";
 
@@ -167,7 +171,9 @@ export class PostsController {
           mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
         );
 
-        console.log(newestLikes);
+        mapPostWithNewestLike(post, newestLikes);
+
+        console.log(JSON.stringify(post));
       }
 
       return res.status(200).json(post);
