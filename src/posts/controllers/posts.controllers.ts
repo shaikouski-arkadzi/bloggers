@@ -167,14 +167,15 @@ export class PostsController {
         const last3LikesUsersLogins =
           await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
 
-        const newestLikes = last3Likes.map((lastLike, ind) =>
-          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
-        );
+        const newestLikes = last3Likes
+          .reverse()
+          .map((lastLike, ind) =>
+            mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
+          );
 
         mapPostWithNewestLike(post, newestLikes);
-
-        console.log(JSON.stringify(post));
       }
+      console.log(JSON.stringify(post));
 
       return res.status(200).json(post);
     } catch (error) {
@@ -242,6 +243,8 @@ export class PostsController {
       const { likeStatus } = req.body;
       const postId = req.params.id;
       const userId = req.auth.userId;
+
+      console.log(userId);
 
       if (!userId) throw new UnauthorizedException();
 
