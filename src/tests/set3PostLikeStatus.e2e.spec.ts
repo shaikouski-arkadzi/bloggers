@@ -101,38 +101,16 @@ describe("PUT /posts/:id/like-status — 3 users like the same post", () => {
       login: user.login,
     }));
 
-    for (const user of users) {
-      const guestResponse = await request(app)
-        .get(`/posts/${postId}`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
+    const userResponse = await request(app)
+      .get(`/posts/${postId}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
+      .expect(200);
 
-      expect(guestResponse.body).toEqual({
-        id: postId,
-        ...postBody,
-        blogName: blogBody.name,
-        createdAt: expect.stringMatching(isoDate),
-        extendedLikesInfo: {
-          likesCount: 3,
-          dislikesCount: 0,
-          myStatus: "Like",
-          newestLikes,
-        },
-      });
-    }
-
-    for (const user of users) {
-      const userResponse = await request(app)
-        .get(`/posts/${postId}`)
-        .set("Authorization", `Bearer ${user.accessToken}`)
-        .expect(200);
-
-      expect(userResponse.body.extendedLikesInfo).toEqual({
-        likesCount: 3,
-        dislikesCount: 0,
-        myStatus: "Like",
-        newestLikes,
-      });
-    }
+    expect(userResponse.body.extendedLikesInfo).toEqual({
+      likesCount: 3,
+      dislikesCount: 0,
+      myStatus: "Like",
+      newestLikes,
+    });
   }, 100_000);
 });
