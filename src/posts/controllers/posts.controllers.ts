@@ -154,27 +154,25 @@ export class PostsController {
           await this.postsQueryRepository.findLikeByUserAndPost(userId, id);
 
         post = mapPostWithMyStatus(post, likeStatus ?? LikeStatus.NONE);
+      }
+      const last3Likes =
+        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
 
-        const last3Likes =
-          await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+      if (!last3Likes) return res.status(201).json(post);
 
-        if (!last3Likes) return res.status(201).json(post);
+      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
 
-        const last3LikesUsersIds = last3Likes.map(
-          (lastLike) => lastLike.userId,
+      const last3LikesUsersLogins =
+        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+
+      const newestLikes = last3Likes
+        .reverse()
+        .map((lastLike, ind) =>
+          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
         );
 
-        const last3LikesUsersLogins =
-          await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+      mapPostWithNewestLike(post, newestLikes);
 
-        const newestLikes = last3Likes
-          .reverse()
-          .map((lastLike, ind) =>
-            mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
-          );
-
-        mapPostWithNewestLike(post, newestLikes);
-      }
       console.log(JSON.stringify(post));
 
       return res.status(200).json(post);
