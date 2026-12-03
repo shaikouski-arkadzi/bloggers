@@ -7,9 +7,15 @@ import { BlogsService } from "../../blogs/application/blogs.service";
 import { PostsCommandRepository, PostsQueryRepository } from "../repositories";
 import { BlogsCommandRepository } from "../../blogs/repositories";
 import { PostModel } from "../db/post.model";
-import { mapPostDbToPost, mapPostWithMyStatus } from "../utils";
+import {
+  mapNewestLikeWithLogin,
+  mapPostDbToPost,
+  mapPostWithMyStatus,
+  mapPostWithNewestLike,
+} from "../utils";
 import { LikePostModel } from "../db/likePost.model";
 import { booleanToLikeStatus } from "../../common/utils/booleanToLikeStatus";
+import { UserCommandRepository } from "../../users/repositories";
 
 @injectable()
 export class PostsService {
@@ -25,6 +31,9 @@ export class PostsService {
 
     @inject(BlogsService)
     private blogsService: BlogsService,
+
+    @inject(UserCommandRepository)
+    private userCommandRepository: UserCommandRepository,
   ) {}
 
   async findById(id: string): Promise<Post> {
@@ -73,6 +82,26 @@ export class PostsService {
     const items: Post[] = [];
 
     for (const post of result) {
+      const last3Likes =
+        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+
+      if (!last3Likes) {
+        items.push(post);
+        continue;
+      }
+
+      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
+      const last3LikesUsersLogins =
+        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+
+      const newestLikes = last3Likes
+        .reverse()
+        .map((lastLike, ind) =>
+          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
+        );
+
+      mapPostWithNewestLike(post, newestLikes);
+
       if (!userId) {
         items.push(post);
         continue;
@@ -88,6 +117,8 @@ export class PostsService {
 
       items.push(mapPostWithMyStatus(post, userPostStatus));
     }
+
+    console.log(JSON.stringify(result));
 
     return {
       pagesCount,
