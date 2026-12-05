@@ -79,14 +79,11 @@ export class PostsService {
       sortDirection,
     });
 
-    const items: Post[] = [];
-
     for (const post of result) {
       const last3Likes =
         await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
 
       if (!last3Likes) {
-        items.push(post);
         continue;
       }
 
@@ -103,7 +100,6 @@ export class PostsService {
       mapPostWithNewestLike(post, newestLikes);
 
       if (!userId) {
-        items.push(post);
         continue;
       }
 
@@ -111,14 +107,11 @@ export class PostsService {
         await this.postsQueryRepository.findLikeByUserAndPost(userId, post.id);
 
       if (!userPostStatus) {
-        items.push(post);
         continue;
       }
 
-      items.push(mapPostWithMyStatus(post, userPostStatus));
+      post.extendedLikesInfo.myStatus = userPostStatus;
     }
-
-    console.log(JSON.stringify(result));
 
     return {
       pagesCount,
