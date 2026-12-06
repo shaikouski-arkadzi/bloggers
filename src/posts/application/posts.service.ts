@@ -147,6 +147,7 @@ export class PostsService {
   async findManyByBlog(
     blogId: string,
     queries: PostsQuery,
+    userId: string | null,
   ): Promise<PaginatorData<Post>> {
     const page = Number(queries.pageNumber);
     const pageSize = Number(queries.pageSize);
@@ -167,6 +168,40 @@ export class PostsService {
       sortBy,
       sortDirection,
     });
+
+    for (const post of result) {
+      const last3Likes =
+        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+
+      if (!last3Likes) {
+        continue;
+      }
+
+      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
+      const last3LikesUsersLogins =
+        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+
+      const newestLikes = last3Likes
+        .reverse()
+        .map((lastLike, ind) =>
+          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
+        );
+
+      mapPostWithNewestLike(post, newestLikes);
+
+      if (!userId) {
+        continue;
+      }
+
+      const userPostStatus =
+        await this.postsQueryRepository.findLikeByUserAndPost(userId, post.id);
+
+      if (!userPostStatus) {
+        continue;
+      }
+
+      post.extendedLikesInfo.myStatus = userPostStatus;
+    }
 
     return {
       pagesCount,

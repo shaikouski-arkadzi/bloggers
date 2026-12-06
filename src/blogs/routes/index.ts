@@ -11,7 +11,10 @@ import {
   blogInputDtoValidation,
   searchNameTermValidation,
 } from "../validation";
-import { superAdminGuardMiddleware } from "../../auth/middleware";
+import {
+  getUserIdFromJWTMiddleware,
+  superAdminGuardMiddleware,
+} from "../../auth/middleware";
 import {
   contentValidation,
   shortDescriptionValidation,
@@ -70,6 +73,7 @@ router.get(
   paginationValidation,
   sortingValidation(POST_FIELDS),
   resultValidationMiddleware,
+  getUserIdFromJWTMiddleware,
   getBlogPosts,
 );
 

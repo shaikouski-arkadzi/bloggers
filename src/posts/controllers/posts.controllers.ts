@@ -150,10 +150,15 @@ export class PostsController {
   ) => {
     try {
       const id = req.params.id;
+      const userId = req.auth?.userId ?? null;
 
       const postsQueries = matchedData<PostsQuery>(req);
 
-      const result = await this.postsService.findManyByBlog(id, postsQueries);
+      const result = await this.postsService.findManyByBlog(
+        id,
+        postsQueries,
+        userId,
+      );
 
       return res.status(200).json(result);
     } catch (error) {
