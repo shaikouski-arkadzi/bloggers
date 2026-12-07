@@ -124,5 +124,17 @@ describe("PUT /posts/:id/like-status — 3 users like the same post", () => {
       myStatus: "Like",
       newestLikes,
     });
+
+    const blogPostsResponse = await request(app)
+      .get(`/blogs/${blogResponse.body.id}/posts`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
+      .expect(200);
+
+    expect(blogPostsResponse.body.items[0].extendedLikesInfo).toEqual({
+      likesCount: 3,
+      dislikesCount: 0,
+      myStatus: "Like",
+      newestLikes,
+    });
   }, 100_000);
 });
