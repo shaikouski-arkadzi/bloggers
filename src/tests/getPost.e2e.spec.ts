@@ -73,6 +73,7 @@ describe("GET /posts/:id", () => {
         likesCount: 0,
         dislikesCount: 0,
         myStatus: "None",
+        newestLikes: [],
       },
     });
   });

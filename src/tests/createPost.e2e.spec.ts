@@ -68,7 +68,10 @@ describe("POST /posts", () => {
       createdAt: expect.stringMatching(
         /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
       ),
-      extendedLikesInfo: INITIAL_LIKES_INFO,
+      extendedLikesInfo: {
+        ...INITIAL_LIKES_INFO,
+        newestLikes: [],
+      },
     });
 
     const allPosts = await postsQueryRepository.find();
