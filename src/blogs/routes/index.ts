@@ -85,6 +85,7 @@ router.post(
   shortDescriptionValidation,
   contentValidation,
   resultValidationMiddleware,
+  getUserIdFromJWTMiddleware,
   createBlogPost,
 );
 

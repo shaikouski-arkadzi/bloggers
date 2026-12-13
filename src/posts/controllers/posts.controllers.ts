@@ -45,6 +45,7 @@ export class PostsController {
     try {
       const blogId = req.params.id;
       const post = req.body;
+      const userId = req.auth?.userId;
 
       const payload: PostInputDto = {
         ...post,
@@ -53,10 +54,33 @@ export class PostsController {
 
       const createdPostId = await this.postsService.create(payload);
 
-      const createdPost =
-        await this.postsQueryRepository.findById(createdPostId);
+      let createdPost = await this.postsQueryRepository.findById(createdPostId);
 
       if (!createdPost) throw new SavingException();
+
+      if (userId) {
+        createdPost = mapPostWithMyStatus(createdPost, LikeStatus.NONE);
+      }
+
+      const last3Likes =
+        await this.postsCommandRepository.findLast3PostLikeStatus(
+          createdPost.id,
+        );
+
+      if (!last3Likes) return res.status(201).json(createdPost);
+
+      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
+
+      const last3LikesUsersLogins =
+        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
+
+      const newestLikes = last3Likes
+        .reverse()
+        .map((lastLike, ind) =>
+          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
+        );
+
+      mapPostWithNewestLike(createdPost, newestLikes);
 
       return res.status(201).json(createdPost);
     } catch (error) {
