@@ -7,15 +7,45 @@ import { LikeInputModel } from "../common/types";
 import { Post } from "../posts/types";
 
 const app = express();
-
 setupApp(app);
 
+const adminToken = Buffer.from(`${ADMIN_LOGIN}:${ADMIN_PASSWORD}`).toString(
+  "base64",
+);
+
+const isoDate = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+async function createUserAndLogin(login: string) {
+  const userBody = {
+    login,
+    password: "password",
+    email: `${login}@example.dev`,
+  };
+
+  const createResponse = await request(app)
+    .post("/users")
+    .set("Authorization", `Basic ${adminToken}`)
+    .send(userBody)
+    .expect(201);
+
+  const loginResponse = await request(app)
+    .post("/auth/login")
+    .send({
+      loginOrEmail: login,
+      password: userBody.password,
+    })
+    .expect(200);
+
+  return {
+    id: createResponse.body.id as string,
+    login,
+    accessToken: loginResponse.body.accessToken as string,
+  };
+}
+
 describe("PUT /posts/:id/like-status", () => {
-  let accessToken: string;
-  let createdUserId: string;
   let createdPostId: string;
 
-  const userLogin = "login";
   const blogBody = {
     name: "string",
     description: "string",
@@ -29,45 +59,17 @@ describe("PUT /posts/:id/like-status", () => {
     blogId: "",
   };
 
-  const ADMIN_LOGIN_PASSWORD = `${ADMIN_LOGIN}:${ADMIN_PASSWORD}`;
-  const ADMIN_TOKEN = Buffer.from(ADMIN_LOGIN_PASSWORD, "utf-8").toString(
-    "base64",
-  );
+  let users: { id: string; login: string; accessToken: string }[];
+  let newestLikes: { addedAt: string; userId: string; login: string }[];
 
   beforeAll(async () => {
     await db.connect();
 
     await request(app).delete("/testing/all-data").expect(204);
 
-    const createUserBody = {
-      login: userLogin,
-      password: "password",
-      email: "example@example.dev",
-    };
-
-    const createUserResponse = await request(app)
-      .post("/users")
-      .set("Authorization", `Basic ${ADMIN_TOKEN}`)
-      .send(createUserBody)
-      .expect(201);
-
-    createdUserId = createUserResponse.body.id;
-
-    const loginUserBody = {
-      loginOrEmail: createUserBody.login,
-      password: createUserBody.password,
-    };
-
-    const loginUserResponse = await request(app)
-      .post("/auth/login")
-      .send(loginUserBody)
-      .expect(200);
-
-    accessToken = loginUserResponse.body.accessToken;
-
     const createBlogResponse = await request(app)
       .post("/blogs")
-      .set("Authorization", `Basic ${ADMIN_TOKEN}`)
+      .set("Authorization", `Basic ${adminToken}`)
       .send(blogBody)
       .expect(201);
 
@@ -75,11 +77,22 @@ describe("PUT /posts/:id/like-status", () => {
 
     const createPostResponse = await request(app)
       .post("/posts")
-      .set("Authorization", `Basic ${ADMIN_TOKEN}`)
+      .set("Authorization", `Basic ${adminToken}`)
       .send(postBody)
       .expect(201);
 
     createdPostId = createPostResponse.body.id;
+
+    users = [
+      await createUserAndLogin("user1"),
+      await createUserAndLogin("user2"),
+    ];
+
+    newestLikes = [...users].map((user) => ({
+      addedAt: expect.stringMatching(isoDate),
+      userId: user.id,
+      login: user.login,
+    }));
   }, 100000);
 
   afterAll(async () => {
@@ -93,13 +106,13 @@ describe("PUT /posts/:id/like-status", () => {
 
     await request(app)
       .put(`/posts/${createdPostId}/like-status`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .send(likeStatusBody)
       .expect(204);
 
     const response = await request(app)
       .get(`/posts/${createdPostId}`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .expect(200);
 
     expect(response.body).toEqual<Post>({
@@ -116,6 +129,7 @@ describe("PUT /posts/:id/like-status", () => {
         likesCount: 1,
         dislikesCount: 0,
         myStatus: "Like",
+        newestLikes: [newestLikes[0]],
       },
     });
   });
@@ -127,13 +141,13 @@ describe("PUT /posts/:id/like-status", () => {
 
     await request(app)
       .put(`/posts/${createdPostId}/like-status`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .send(likeStatusBody)
       .expect(204);
 
     const response = await request(app)
       .get(`/posts/${createdPostId}`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .expect(200);
 
     expect(response.body).toEqual<Post>({
@@ -150,6 +164,7 @@ describe("PUT /posts/:id/like-status", () => {
         likesCount: 0,
         dislikesCount: 1,
         myStatus: "Dislike",
+        newestLikes: [],
       },
     });
   });
@@ -161,13 +176,13 @@ describe("PUT /posts/:id/like-status", () => {
 
     await request(app)
       .put(`/posts/${createdPostId}/like-status`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .send(likeStatusBody)
       .expect(204);
 
     const response = await request(app)
       .get(`/posts/${createdPostId}`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .expect(200);
 
     expect(response.body).toEqual<Post>({
@@ -184,48 +199,25 @@ describe("PUT /posts/:id/like-status", () => {
         likesCount: 0,
         dislikesCount: 0,
         myStatus: "None",
+        newestLikes: [],
       },
     });
   });
 
   it("should return 200 and post by id with 2 likeStatus", async () => {
-    const secondCreateUserBody = {
-      login: "user2",
-      password: "password",
-      email: "example2@example.dev",
-    };
-
-    await request(app)
-      .post("/users")
-      .set("Authorization", `Basic ${ADMIN_TOKEN}`)
-      .send(secondCreateUserBody)
-      .expect(201);
-
-    const loginSecondUserBody = {
-      loginOrEmail: secondCreateUserBody.login,
-      password: secondCreateUserBody.password,
-    };
-
-    const loginSecondUserResponse = await request(app)
-      .post("/auth/login")
-      .send(loginSecondUserBody)
-      .expect(200);
-
-    const accessToken2 = loginSecondUserResponse.body.accessToken;
-
     const likeStatusBody: LikeInputModel = {
       likeStatus: "Like",
     };
 
     await request(app)
       .put(`/posts/${createdPostId}/like-status`)
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Authorization", `Bearer ${users[0].accessToken}`)
       .send(likeStatusBody)
       .expect(204);
 
     await request(app)
       .put(`/posts/${createdPostId}/like-status`)
-      .set("Authorization", `Bearer ${accessToken2}`)
+      .set("Authorization", `Bearer ${users[1].accessToken}`)
       .send(likeStatusBody)
       .expect(204);
 
@@ -247,6 +239,7 @@ describe("PUT /posts/:id/like-status", () => {
         likesCount: 2,
         dislikesCount: 0,
         myStatus: "None",
+        newestLikes,
       },
     });
   }, 10000);
