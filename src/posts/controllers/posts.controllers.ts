@@ -74,11 +74,13 @@ export class PostsController {
       const last3LikesUsersLogins =
         await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
 
-      const newestLikes = last3Likes
-        .reverse()
-        .map((lastLike, ind) =>
-          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
-        );
+      const newestLikes = last3Likes.reverse().map((lastLike) => {
+        const userLogin = last3LikesUsersLogins.find(
+          (user) => user.id === lastLike.userId.toString(),
+        )!.login;
+
+        return mapNewestLikeWithLogin(lastLike, userLogin);
+      });
 
       mapPostWithNewestLike(createdPost, newestLikes);
 
@@ -125,11 +127,13 @@ export class PostsController {
       const last3LikesUsersLogins =
         await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
 
-      const newestLikes = last3Likes
-        .reverse()
-        .map((lastLike, ind) =>
-          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
-        );
+      const newestLikes = last3Likes.reverse().map((lastLike) => {
+        const userLogin = last3LikesUsersLogins.find(
+          (user) => user.id === lastLike.userId.toString(),
+        )!.login;
+
+        return mapNewestLikeWithLogin(lastLike, userLogin);
+      });
 
       mapPostWithNewestLike(createdPost, newestLikes);
 
@@ -220,11 +224,13 @@ export class PostsController {
       const last3LikesUsersLogins =
         await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
 
-      const newestLikes = last3Likes
-        .reverse()
-        .map((lastLike, ind) =>
-          mapNewestLikeWithLogin(lastLike, last3LikesUsersLogins[ind]),
-        );
+      const newestLikes = last3Likes.reverse().map((lastLike) => {
+        const userLogin = last3LikesUsersLogins.find(
+          (user) => user.id === lastLike.userId.toString(),
+        )!.login;
+
+        return mapNewestLikeWithLogin(lastLike, userLogin);
+      });
 
       mapPostWithNewestLike(post, newestLikes);
 

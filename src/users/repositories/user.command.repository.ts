@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import { injectable } from "inversify";
 import { UserDocument, UserModel } from "../db/user.model";
-import { UserDb } from "../types";
+import { UserDb, UserLoginAndId } from "../types";
 
 @injectable()
 export class UserCommandRepository {
@@ -35,11 +35,23 @@ export class UserCommandRepository {
     return result;
   }
 
-  async findLoginsByIds(ids: Types.ObjectId[] | string[]): Promise<string[]> {
-    const result = await UserModel.find({
+  async findLoginsByIds(
+    ids: Types.ObjectId[] | string[],
+  ): Promise<UserLoginAndId[]> {
+    const users = await UserModel.find({
       _id: { $in: ids },
     });
 
-    return result.map((res) => res.login);
+    const usersMap = new Map(
+      users.map((user) => [
+        user._id.toString(),
+        {
+          id: user._id.toString(),
+          login: user.login,
+        },
+      ]),
+    );
+
+    return ids.map((id) => usersMap.get(id.toString())!);
   }
 }

@@ -34,3 +34,8 @@ export interface UsersQuery {
   searchLoginTerm?: string;
   searchEmailTerm?: string;
 }
+
+export type UserLoginAndId = {
+  id: string;
+  login: string;
+};
