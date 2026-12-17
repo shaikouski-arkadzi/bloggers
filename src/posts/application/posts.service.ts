@@ -11,6 +11,7 @@ import { mapNewestLikeWithLogin, mapPostWithNewestLike } from "../utils";
 import { LikePostModel } from "../db/likePost.model";
 import { booleanToLikeStatus } from "../../common/utils/booleanToLikeStatus";
 import { UserCommandRepository } from "../../users/repositories";
+import { PostLikesService } from "./postLikes.service";
 
 @injectable()
 export class PostsService {
@@ -29,6 +30,9 @@ export class PostsService {
 
     @inject(UserCommandRepository)
     private userCommandRepository: UserCommandRepository,
+
+    @inject(PostLikesService)
+    private readonly postLikesService: PostLikesService,
   ) {}
 
   async findById(id: string): Promise<Post> {
@@ -75,24 +79,11 @@ export class PostsService {
     });
 
     for (const post of result) {
-      const last3Likes =
-        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+      const newestLikes = await this.postLikesService.getNewestLikes(post.id);
 
-      if (!last3Likes) {
+      if (!newestLikes) {
         continue;
       }
-
-      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
-      const last3LikesUsersLogins =
-        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
-
-      const newestLikes = last3Likes.reverse().map((lastLike) => {
-        const userLogin = last3LikesUsersLogins.find(
-          (user) => user.id === lastLike.userId.toString(),
-        )!.login;
-
-        return mapNewestLikeWithLogin(lastLike, userLogin);
-      });
 
       mapPostWithNewestLike(post, newestLikes);
 
@@ -167,24 +158,11 @@ export class PostsService {
     });
 
     for (const post of result) {
-      const last3Likes =
-        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
+      const newestLikes = await this.postLikesService.getNewestLikes(post.id);
 
-      if (!last3Likes) {
+      if (!newestLikes) {
         continue;
       }
-
-      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
-      const last3LikesUsersLogins =
-        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
-
-      const newestLikes = last3Likes.reverse().map((lastLike) => {
-        const userLogin = last3LikesUsersLogins.find(
-          (user) => user.id === lastLike.userId.toString(),
-        )!.login;
-
-        return mapNewestLikeWithLogin(lastLike, userLogin);
-      });
 
       mapPostWithNewestLike(post, newestLikes);
 

@@ -19,6 +19,7 @@ import {
 } from "../utils";
 import { UnauthorizedException } from "../../auth/exceptions";
 import { UserCommandRepository } from "../../users/repositories";
+import { PostLikesService } from "../application/postLikes.service";
 
 type RequestBody = Omit<PostInputDto, "blogId">;
 
@@ -36,6 +37,9 @@ export class PostsController {
 
     @inject(UserCommandRepository)
     private userCommandRepository: UserCommandRepository,
+
+    @inject(PostLikesService)
+    private readonly postLikesService: PostLikesService,
   ) {}
 
   createBlogPost = async (
@@ -62,25 +66,11 @@ export class PostsController {
         createdPost = mapPostWithMyStatus(createdPost, LikeStatus.NONE);
       }
 
-      const last3Likes =
-        await this.postsCommandRepository.findLast3PostLikeStatus(
-          createdPost.id,
-        );
+      const newestLikes = await this.postLikesService.getNewestLikes(
+        createdPost.id,
+      );
 
-      if (!last3Likes) return res.status(201).json(createdPost);
-
-      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
-
-      const last3LikesUsersLogins =
-        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
-
-      const newestLikes = last3Likes.reverse().map((lastLike) => {
-        const userLogin = last3LikesUsersLogins.find(
-          (user) => user.id === lastLike.userId.toString(),
-        )!.login;
-
-        return mapNewestLikeWithLogin(lastLike, userLogin);
-      });
+      if (!newestLikes) return res.status(201).json(createdPost);
 
       mapPostWithNewestLike(createdPost, newestLikes);
 
@@ -115,25 +105,11 @@ export class PostsController {
         createdPost = mapPostWithMyStatus(createdPost, LikeStatus.NONE);
       }
 
-      const last3Likes =
-        await this.postsCommandRepository.findLast3PostLikeStatus(
-          createdPost.id,
-        );
+      const newestLikes = await this.postLikesService.getNewestLikes(
+        createdPost.id,
+      );
 
-      if (!last3Likes) return res.status(201).json(createdPost);
-
-      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
-
-      const last3LikesUsersLogins =
-        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
-
-      const newestLikes = last3Likes.reverse().map((lastLike) => {
-        const userLogin = last3LikesUsersLogins.find(
-          (user) => user.id === lastLike.userId.toString(),
-        )!.login;
-
-        return mapNewestLikeWithLogin(lastLike, userLogin);
-      });
+      if (!newestLikes) return res.status(201).json(createdPost);
 
       mapPostWithNewestLike(createdPost, newestLikes);
 
@@ -214,23 +190,10 @@ export class PostsController {
 
         post = mapPostWithMyStatus(post, likeStatus ?? LikeStatus.NONE);
       }
-      const last3Likes =
-        await this.postsCommandRepository.findLast3PostLikeStatus(post.id);
 
-      if (!last3Likes) return res.status(201).json(post);
+      const newestLikes = await this.postLikesService.getNewestLikes(post.id);
 
-      const last3LikesUsersIds = last3Likes.map((lastLike) => lastLike.userId);
-
-      const last3LikesUsersLogins =
-        await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
-
-      const newestLikes = last3Likes.reverse().map((lastLike) => {
-        const userLogin = last3LikesUsersLogins.find(
-          (user) => user.id === lastLike.userId.toString(),
-        )!.login;
-
-        return mapNewestLikeWithLogin(lastLike, userLogin);
-      });
+      if (!newestLikes) return res.status(201).json(post);
 
       mapPostWithNewestLike(post, newestLikes);
 
