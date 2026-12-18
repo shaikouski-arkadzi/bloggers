@@ -110,7 +110,7 @@ describe("PUT /posts/:id/like-status — 3 users like the same post", () => {
       likesCount: 3,
       dislikesCount: 0,
       myStatus: "Like",
-      newestLikes,
+      newestLikes: newestLikes.reverse(),
     });
 
     const postsResponse = await request(app)

@@ -24,7 +24,7 @@ export class PostLikesService {
     const last3LikesUsersLogins =
       await this.userCommandRepository.findLoginsByIds(last3LikesUsersIds);
 
-    const newestLikes = last3Likes.reverse().map((lastLike) => {
+    const newestLikes = last3Likes.map((lastLike) => {
       const userLogin = last3LikesUsersLogins.find(
         (user) => user.id === lastLike.userId.toString(),
       )!.login;

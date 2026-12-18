@@ -239,7 +239,7 @@ describe("PUT /posts/:id/like-status", () => {
         likesCount: 2,
         dislikesCount: 0,
         myStatus: "None",
-        newestLikes,
+        newestLikes: newestLikes.reverse(),
       },
     });
   }, 10000);
